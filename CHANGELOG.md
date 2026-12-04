@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **verify에 시각 비교 루프 추가.** `skills/insane-design/scripts/visual_diff.py`가 원본·결과 스크린샷을 폭 1440/768/390별로 비교해 점수(픽셀 차이·16px 타일 일치율·SSIM)와 차이 큰 영역(`hot_regions`)을 낸다. 원본을 한 번 더 캡처해 주면(`--a2`) 캐러셀처럼 저절로 바뀌는 영역은 점수에서 뺀다. verify 절차는 차이 큰 영역부터 고치고 다시 비교하기를 최대 3회 돈다. 테스트는 PIL 합성 픽스처만 쓴다(브라우저 없음).
+
 ## 0.6.0 — 2026-11-23
 - **Codex에서도 같은 스킬로 동작.** 슬래시 명령에만 있던 절차(스마트 라우터·인자 없을 때 질문·export·verify)를 `skills/insane-design/SKILL.md`로 옮기고 명령은 얇게 만들었다. Claude Code 동작은 그대로다.
 - 질문하는 스킬(insane-design·insane-apply·insane-build)에 "실행 환경" 블록과 `references/codex.md`를 추가했다 — Codex async 질문 도구는 `title`·`options`만 쓴다(`question`·`header`를 넣으면 파싱 오류).

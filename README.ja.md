@@ -99,7 +99,7 @@ stripe/
 | `/insane-design:analysis [URL]` | 分析モードのみ |
 | `/insane-design:apply [slug]` | 適用モードのみ |
 | `/insane-design:build [design.md]` | `design.md` から新しいページ／コンポーネントをスキャフォールド（URL からのオンザフライ合成も可） |
-| `/insane-design:verify [job_id]` | 非同期ベリファイアをポーリング——§18 DON'T 違反 + スクリーンショット差分を収集 |
+| `/insane-design:verify [job_id]` | 非同期ベリファイアをポーリング——§18 DON'T 違反 + スクリーンショット差分を収集し、続けて視覚比較ループ（`visual_diff.py`：幅 1440/768/390 のスコアと差分の大きい領域、修正して再比較を最大 3 回） |
 
 自然言語でも OK。「このサイトを分析して」で分析モード、「Stripe のスタイルを適用して」で適用モードが起動します。
 

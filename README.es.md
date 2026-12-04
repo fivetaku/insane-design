@@ -99,7 +99,7 @@ stripe/
 | `/insane-design:analysis [URL]` | Solo modo de análisis |
 | `/insane-design:apply [slug]` | Solo modo de aplicación |
 | `/insane-design:build [design.md]` | Monta una página/componente nuevo a partir de un `design.md` (o lo sintetiza al vuelo desde una URL) |
-| `/insane-design:verify [job_id]` | Consulta el verificador asíncrono — recopila violaciones de los DON'T de la §18 + diff de capturas |
+| `/insane-design:verify [job_id]` | Consulta el verificador asíncrono — recopila violaciones de los DON'T de la §18 + diff de capturas, y luego un bucle de comparación visual (`visual_diff.py`: puntuación y zonas con más diferencias a 1440/768/390, corregir y volver a comparar hasta 3 veces) |
 
 El lenguaje natural también funciona. "Analiza este sitio" activa el modo de análisis; "aplica el estilo de Stripe" activa el modo de aplicación.
 

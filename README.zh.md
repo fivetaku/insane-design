@@ -99,7 +99,7 @@ stripe/
 | `/insane-design:analysis [URL]` | 仅分析模式 |
 | `/insane-design:apply [slug]` | 仅应用模式 |
 | `/insane-design:build [design.md]` | 基于 `design.md` 搭建新页面/组件（也可从 URL 即时合成） |
-| `/insane-design:verify [job_id]` | 轮询异步校验器——收集 §18 DON'T 违规项 + 截图差异 |
+| `/insane-design:verify [job_id]` | 轮询异步校验器——收集 §18 DON'T 违规项 + 截图差异，随后进入视觉对比循环（`visual_diff.py`：在 1440/768/390 宽度下给出分数与差异最大区域，修改后重新对比，最多 3 次） |
 
 自然语言同样有效。"分析这个网站"会触发分析模式，"应用 Stripe 风格"会触发应用模式。
 

@@ -130,12 +130,30 @@ apply Step 3.5 / build Step 3.5에서 포크한 verifier 결과를 **명시적�
   - line 45: background: #FFFFFF (design.md §18 "Tesla는 #F4F4F4")
 
 {playwright 모드일 때만}
-📸 스크린샷 diff: insane-build/{session}/variations/v1/screenshot.png vs reference: ~{유사도}%
+📸 스크린샷 diff: insane-build/{session}/variations/v1/screenshot.png vs reference — visual_diff.py score {점수} (아래 "시각 비교 루프")
 
 수정하려면: "위 위반을 수정해줘" 라고 요청하세요.
 ```
 - `job_id` 없음: `list_jobs(status="completed")`로 최근 30분 내 verifier job을 조회한다. 2개 이상이면 AskUserQuestion으로 고르게 한다(질문 "어떤 verifier 결과를 확인할까요?", header "Verifier Jobs", 옵션 = job_id + apply/build 구분·포크 시각·session slug). 0개면 "최근 포크된 verifier가 없습니다. apply Step 3.5 / build Step 3.5에서 먼저 포크하세요."만 출력한다.
 - 에러: `check_job_status` 미지원(구버전) → "최신 Claude Code에서만 동작" 안내 / job_id 형식 오류 → 유효 형식 안내 / job 만료(1시간 초과) → 재포크 제안 / playwright 결과인데 screenshot 없음 → grep 결과만 보고하고 경고 1줄.
+
+#### 시각 비교 루프 — 비교 → 고침, 최대 3회
+
+스크린샷 diff는 눈대중 대신 `scripts/visual_diff.py`로 점수를 낸다(외부 서비스 없음, Pillow만 씀).
+
+1. **같은 폭들로 캡처한다.** 원본(레퍼런스)과 결과를 폭 **1440 / 768 / 390**으로 캡처한다. 새 브라우저 코드를 만들지 말고 이미 있는 캡처 경로(Jina 스크린샷, apply/build Step 3.5 verifier의 Playwright 캡처)를 그대로 쓴다. 파일 이름에 폭을 넣는다(`orig/hero-1440.png`, `result/hero-1440.png` …).
+2. **원본은 한 번 더 캡처한다**(`orig2/`). 캐러셀·애니메이션·시계처럼 저절로 바뀌는 영역은 두 캡처가 다르게 나오고, 그 영역은 점수에서 빠진다(노이즈 마스크). 다시 캡처할 수 없으면 생략해도 된다.
+3. **비교한다.**
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/insane-design/scripts/visual_diff.py" \
+     --a-dir orig --b-dir result --a2-dir orig2 --json
+   # 한 쌍만 있으면: --a orig.png --b result.png [--a2 orig2.png] --width 1440 --width 768 --width 390
+   ```
+   폭마다 `score`(0~100, 높을수록 같음), `pixel_diff_ratio`, `tile_match`(16px 타일 일치율), `ssim`, `masked_ratio`, `hot_regions`(차이 큰 영역 `[x, y, w, h]`, 큰 순)가 나온다.
+4. **차이 큰 영역부터 고친다.** 가장 낮은 폭의 `hot_regions` 첫 상자부터 그 위치의 마크업·CSS를 고친다(이미지에서 그 상자를 잘라 Read로 확인하면 빠르다). 한 번에 상자 1~3개만 고친다.
+5. **다시 캡처해서 3번부터 반복한다 — 최대 3회.** 모든 폭 `score`가 95 이상이고 `hot_regions`가 비면 일찍 끝낸다. 3회를 돌아도 남은 차이는 "남은 차이" 목록(폭·상자·점수)으로 보고하고 더 돌리지 않는다.
+
+보고 형식: `📸 시각 비교 (회차 n/3): 1440 {score} · 768 {score} · 390 {score} — 남은 hot_regions {개수}`.
 
 ---
 
@@ -1106,6 +1124,7 @@ report.ko.html을 브라우저에서 열면 인터랙티브 디자인 리포트�
 - **`scripts/typo_extractor.py`** — 타이포그래피 스케일 추출
 - **`scripts/alias_layer.py`** — 시멘틱 alias tier 분류 (util/action/component/core)
 - **`scripts/capture_jina_screenshots.py`** — Jina Reader API 스크린샷 + PIL crop
+- 🆕 **`scripts/visual_diff.py`** — 원본·결과 스크린샷 시각 비교(픽셀 차이·16px 타일 일치율·SSIM·노이즈 마스크·hot_regions). Verify 모드 "시각 비교 루프"에서 쓴다
 - 🆕 **`scripts/validate.py`** — v3.2 design.md 8-check validator (schema/frontmatter/sections/craft/negative-space/gaps/size/direction-summary). Usage: `python3 validate.py <file_or_dir>` 또는 `--summary-only`
 
 ## Examples
