@@ -6,7 +6,8 @@
 
 검사: 파일이 세션 안의 실제 이미지로 열리는지, 바이트 중복, 가로/세로 비율, 그리고 개선 루프 기록(loop.json).
 루프 규칙: 라운드 1개 이상, 모든 이슈는 fixed 또는 unfixable(사유 owner-input·external-limit + detail),
-fixed가 있는 라운드 뒤에는 확인 라운드가 있어야 하고, 마지막 라운드의 ui_audit 결과가 pass여야 한다.
+fixed가 있는 라운드 뒤에는 확인 라운드가 있어야 하고, 모든 라운드에 ui_audit 결과(audit)와 대조판(board)이 있어야 하며,
+마지막 라운드의 ui_audit 결과와 과업 검사 결과(task, {"pass": true, ...})가 모두 pass여야 한다.
 한계: 디자인 품질, 대조에서 문제를 빠짐없이 적었는지, 의미상 비슷한 이미지(재인코딩 복제)는 판단하지 못한다.
 """
 import hashlib
@@ -78,6 +79,8 @@ def _check_loop(session, rel, errors, seen):
             errors.append(f"{tag}: 객체가 아님")
             continue
         _load(session, rd.get("board"), f"{tag}.board", errors, seen)
+        if i < len(rounds) - 1:
+            _read_json(session, rd.get("audit"), f"{tag}.audit", errors)
         issues = rd.get("issues")
         if not isinstance(issues, list):
             errors.append(f"{tag}.issues: 목록이 필요")
@@ -100,6 +103,9 @@ def _check_loop(session, rel, errors, seen):
     audit = _read_json(session, last.get("audit"), "loop 마지막 audit", errors)
     if isinstance(audit, dict) and audit.get("pass") is not True:
         errors.append("loop: 마지막 라운드 ui_audit가 통과하지 않음")
+    task = _read_json(session, last.get("task"), "loop 마지막 task", errors)
+    if isinstance(task, dict) and task.get("pass") is not True:
+        errors.append("loop: 마지막 라운드 과업 검사가 통과하지 않음")
 
 
 def check(evidence_path):

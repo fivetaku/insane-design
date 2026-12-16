@@ -1126,8 +1126,9 @@ report.ko.html을 브라우저에서 열면 인터랙티브 디자인 리포트�
 ## Scripts
 
 - `scripts/redesign_gate.py` — Redesign 증거 게이트(`python3 redesign_gate.py <session>/evidence.json`). 사람 승인을 뜻하지 않는다
-- `scripts/ref_extract.py` — 레퍼런스 스크롤 캡처 + 요소별 계산 스타일 JSON(Redesign 2단계)
-- `scripts/gen_image.py` — pumasi:image 래퍼. 생성 뒤 멈춘 codex에서 이미지를 바이트 그대로 회수(Redesign 4단계)
+- `scripts/ref_extract.py` — 레퍼런스 스크롤 캡처 + 요소별 계산 스타일 JSON(Redesign 2단계). 쿠키·모달 제거, 긴 페이지는 `--spread`
+- `scripts/site_shoot.py` — 내 화면·개편 전 원본을 레퍼런스와 같은 위치에서 `desktop-N.jpg`·`mobile-N.jpg`로 촬영(개선 루프)
+- `scripts/gen_image.py` — pumasi:image 래퍼. 생성 뒤 멈춘 codex에서 이미지를 바이트 그대로 회수하고, codex 용량 초과·정체 시 grok으로 다시 만듦(Redesign 4단계)
 - `scripts/ui_audit.py` — 가로 넘침·깨진 이미지·동작 없는 컨트롤·레퍼런스 대비 빈 첫 화면 검사(개선 루프)
 - `scripts/loop_board.py` — 레퍼런스와 내 화면을 같은 스크롤 위치끼리 나란히 놓는 대조판(개선 루프)
 

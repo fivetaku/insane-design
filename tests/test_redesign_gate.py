@@ -29,8 +29,8 @@ class GateTest(unittest.TestCase):
         self.loop = {"rounds": [
             {"round": 1, "audit": "a1.json", "board": "board1.jpg",
              "issues": [{"id": "x", "detail": "메뉴 동작 없음", "status": "fixed", "fix": "패널 구현"}]},
-            {"round": 2, "audit": "a2.json", "board": "board2.jpg", "issues": []}]}
-        self.audits = {"a1.json": {"pass": False}, "a2.json": {"pass": True}}
+            {"round": 2, "audit": "a2.json", "task": "t2.json", "board": "board2.jpg", "issues": []}]}
+        self.audits = {"a1.json": {"pass": False}, "a2.json": {"pass": True}, "t2.json": {"pass": True}}
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -124,6 +124,16 @@ class GateTest(unittest.TestCase):
 
     def test_loop_last_audit_must_pass(self):
         self.audits["a2.json"] = {"pass": False}
+        self.assertEqual(self.run_gate(), 2)
+
+    def test_loop_last_task_must_pass(self):
+        self.audits["t2.json"] = {"pass": False}
+        self.assertEqual(self.run_gate(), 2)
+        del self.loop["rounds"][1]["task"]
+        self.assertEqual(self.run_gate(), 2)
+
+    def test_loop_every_round_needs_audit(self):
+        self.loop["rounds"][0]["audit"] = None
         self.assertEqual(self.run_gate(), 2)
 
     def test_loop_too_many_rounds(self):
