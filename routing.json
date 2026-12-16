@@ -2,6 +2,27 @@
   "routes": [
     {
       "skill": "insane-design:insane-design",
+      "when": "기존 화면·서비스를 새 디자인으로 개편(redesign)할 때 — slug 적용보다 먼저",
+      "priority": 40,
+      "keywords": [
+        "redesign",
+        "리디자인",
+        "화면 개편",
+        "디자인 개편",
+        "UI 개편",
+        "화면 리뉴얼",
+        "리뉴얼",
+        "다시 디자인",
+        "디자인 갈아엎",
+        "화면 새로 디자인"
+      ],
+      "exclude": [
+        "변수명",
+        "색상 변수"
+      ]
+    },
+    {
+      "skill": "insane-design:insane-design",
       "when": "URL에서 디자인 시스템을 추출하거나 design.md를 적용·빌드할 때",
       "priority": 30,
       "keywords": [

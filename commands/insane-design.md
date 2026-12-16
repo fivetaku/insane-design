@@ -1,7 +1,7 @@
 ---
 name: insane-design
 description: "Design system analyze / apply / build — URL extract, apply pre-analyzed style, or scaffold from scratch"
-argument-hint: "[URL | slug | build]"
+argument-hint: "[URL | slug | build | redesign 대상]"
 allowed-tools:
   - Bash
   - Read
@@ -30,4 +30,5 @@ If the output is empty, just continue silently. (AskUserQuestion must NOT be in 
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/skills/insane-design/SKILL.md`
 2. "Smart Router" 절에 따라 `$ARGUMENTS`로 analysis / apply / build 모드를 판별하고(인자 없으면 모드 선택 질문), 그 절차를 그대로 따른다.
-3. Every question MUST use the AskUserQuestion tool
+3. `redesign [대상]`이거나 기존 화면 개편 요청이면 slug보다 먼저 SKILL.md "Redesign 모드"로 간다(`references/redesign.md`).
+4. Every question MUST use the AskUserQuestion tool

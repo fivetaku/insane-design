@@ -39,6 +39,7 @@ URL이 제공되면 즉시 Step 1부터 실행한다.
 
 | 입력 패턴 | 동작 |
 |-----------|------|
+| `redesign [대상]` 또는 기존 화면 개편 자연어 | 아래 "Redesign 모드". **slug·apply 판별보다 먼저** 검사한다 |
 | `http://...` 또는 `https://...` | URL 분석 — 아래 7-Step (이 스킬) |
 | `build` 또는 `build ...` | `${CLAUDE_PLUGIN_ROOT}/_shared/README.md`를 읽고 `${CLAUDE_PLUGIN_ROOT}/skills/insane-build/SKILL.md`의 Step 0~4를 따른다. `build ` 뒤 텍스트를 인자로 넘긴다 |
 | `export <slug>` | 아래 "Export 모드" |
@@ -46,7 +47,7 @@ URL이 제공되면 즉시 Step 1부터 실행한다.
 | URL이 아닌 문자열 `[slug]` | `${CLAUDE_PLUGIN_ROOT}/skills/insane-apply/SKILL.md`를 읽고 그 workflow를 slug로 따른다 |
 | 인자 없음 | 아래 "인자가 없을 때" |
 
-자연어 입력: "분석해줘", "CSS 뜯어봐", "디자인 시스템 뽑아줘" → analysis(URL 요청) / "적용해줘", "이 스타일로", "처럼 만들어줘" → apply(slug 요청) / "만들어줘", "빌드", "처음부터", "랜딩·덱·카드뉴스 만들어줘" → build / "내보내줘", "tokens.json", "DTCG" → export.
+자연어 입력: "리디자인", "화면 개편", "이 화면 새로 디자인", "기존 UI 갈아엎어" → redesign(slug 문자열로 오인해 apply로 보내지 않는다) / "분석해줘", "CSS 뜯어봐", "디자인 시스템 뽑아줘" → analysis(URL 요청) / "적용해줘", "이 스타일로", "처럼 만들어줘" → apply(slug 요청) / "만들어줘", "빌드", "처음부터", "랜딩·덱·카드뉴스 만들어줘" → build / "내보내줘", "tokens.json", "DTCG" → export.
 
 Claude Code에서는 모든 질문을 AskUserQuestion으로 한다.
 
@@ -95,6 +96,10 @@ URL 없이 분석 요청이 오면 AskUserQuestion을 즉시 호출한다:
 ```
 
 사용자가 "Other"로 URL을 직접 입력하면 그것을 사용한다.
+
+### Redesign 모드 — 기존 화면 하나를 비주얼 먼저 개편
+
+`${CLAUDE_PLUGIN_ROOT}/skills/insane-design/references/redesign.md`를 읽고 따른다. 기존 화면 개편(mode redesign) 또는 레퍼런스를 따른 새 화면(mode new). 레퍼런스 실측값 그대로 재현 + 재료 제작 + 개선 루프(최대 5라운드)를 거친다. 분석·적용·빌드 모드는 그대로 둔다. 운영 변경과 비공개 화면 외부 전송은 하지 않는다.
 
 ### Export 모드 — design.md → W3C DTCG tokens.json
 
@@ -1115,9 +1120,16 @@ report.ko.html을 브라우저에서 열면 인터랙티브 디자인 리포트�
 | **`references/report-prompt.md`** | HTML 리포트 생성 규칙 v2.1 (v3 섹션 매핑, 인터랙티브 요소, 한글 네이밍) | Step 6 |
 | **`references/report.css`** | canonical CSS (리포트 공통 스타일시트, 있으면 사용) | Step 6 |
 | **`references/pitfalls.md`** | 35개 서비스 분석에서 발견된 14가지 함정 (가상 토큰명, 리브랜딩, light/dark 역전 등) | Step 4 |
+| **`references/redesign.md`** | Redesign 모드 절차 | Redesign |
 | 🆕 **`references/narrative-vocabulary.md`** | v3.3 archetype별 metaphor 카탈로그 + first-sentence 패턴 5종 (71 getdesign.md ref 분석 기반) | Step 4 §00 작성 |
 
 ## Scripts
+
+- `scripts/redesign_gate.py` — Redesign 증거 게이트(`python3 redesign_gate.py <session>/evidence.json`). 사람 승인을 뜻하지 않는다
+- `scripts/ref_extract.py` — 레퍼런스 스크롤 캡처 + 요소별 계산 스타일 JSON(Redesign 2단계)
+- `scripts/gen_image.py` — pumasi:image 래퍼. 생성 뒤 멈춘 codex에서 이미지를 바이트 그대로 회수(Redesign 4단계)
+- `scripts/ui_audit.py` — 가로 넘침·깨진 이미지·동작 없는 컨트롤·레퍼런스 대비 빈 첫 화면 검사(개선 루프)
+- `scripts/loop_board.py` — 레퍼런스와 내 화면을 같은 스크롤 위치끼리 나란히 놓는 대조판(개선 루프)
 
 - **`scripts/brand_candidates.py`** — CSS에서 브랜드 색상 후보 추출 (semantic + selector-role + frequency)
 - **`scripts/var_resolver.py`** — CSS var() 체인 재귀 해결
