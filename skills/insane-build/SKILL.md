@@ -132,7 +132,7 @@ Step 0에 "수동 경로 입력" 옵션을 유지.
 ### Step 0: Entry 분기
 
 ```bash
-WORK_DIR="$(pwd)"
+WORK_DIR="$(pwd -W 2>/dev/null || pwd)"
 SESSION="$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$WORK_DIR/insane-build/$SESSION"
 ```
@@ -551,9 +551,10 @@ grep -i -E 'linear-gradient\(135deg, *#667eea' "$ARTIFACT" && echo "⚠️ 보�
 **playwright 감지 분기**:
 
 ```bash
-if python3 -c "import playwright" 2>/dev/null; then
+if python3 -c "import sys; sys.path[:] = filter(None, sys.path); import playwright" 2>/dev/null; then
   # 스크린샷 찍고 hero 영역만 검증
   V1="$V1" python3 - <<'PY'
+import sys; sys.path[:] = filter(None, sys.path)  # 작업 폴더의 같은 이름 파일을 부르지 않게
 import os
 from playwright.sync_api import sync_playwright
 v1 = os.environ['V1']

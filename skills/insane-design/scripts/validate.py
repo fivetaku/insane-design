@@ -57,7 +57,7 @@ DIRECTION_SUMMARY_KEYS = ["BOLD Direction", "Aesthetic Category",
 
 
 def validate(path: Path) -> dict:
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     result = {"path": str(path), "checks": {}, "pass": True}
 
     # 1. schema_version
@@ -206,4 +206,7 @@ def main():
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

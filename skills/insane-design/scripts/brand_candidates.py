@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Extract brand color candidates from scraped CSS and HTML snapshots."""
 
+from __future__ import annotations
+
 import json
 import re
 import sys
@@ -283,4 +285,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     raise SystemExit(main())

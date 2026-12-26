@@ -108,7 +108,7 @@ URL 없이 분석 요청이 오면 AskUserQuestion을 즉시 호출한다:
 
 1. 입력 검증 — slug에 셸 메타문자(`` ` `` `$` `(` `)` `;` `|` `&`)가 있으면 거부:
 ```bash
-WORK_DIR="$(pwd)"
+WORK_DIR="$(pwd -W 2>/dev/null || pwd)"
 INPUT="$WORK_DIR/insane-design/<slug>/design.md"
 [ -f "$INPUT" ] || { echo "❌ 파일 없음: $INPUT"; exit 1; }
 ```
@@ -184,7 +184,7 @@ apply Step 3.5 / build Step 3.5에서 포크한 verifier 결과를 **명시적�
 
 ```bash
 # Step 0: 프로젝트 루트 확정 (모든 Step에서 공유)
-WORK_DIR="$(pwd)"   # 사용자의 현재 디렉토리를 프로젝트 루트로 사용
+WORK_DIR="$(pwd -W 2>/dev/null || pwd)"   # 사용자의 현재 디렉토리를 프로젝트 루트로 사용 (-W: 윈도우 Git Bash에서 C:/… 꼴)
 ```
 
 ### Step 1: INIT
@@ -243,7 +243,7 @@ URL을 파싱하고 작업 환경을 준비한다.
 4. 출력 디렉토리 생성 (**절대 경로 사용**):
 
 ```bash
-mkdir -p "$WORK_DIR/insane-design/{slug}/{screenshots,css,phase1}"
+mkdir -p "$WORK_DIR/insane-design/{slug}"/{screenshots,css,phase1}   # {a,b}는 따옴표 밖에 있어야 풀린다
 ```
 
 5. 사용자에게 시작 알림:
@@ -321,8 +321,10 @@ fi
 
 # Tier 4: curl_cffi TLS 임퍼소네이션 (Phase 2 에스컬레이션)
 if ! html_ok "$OUT"; then
-  python3 -c "import curl_cffi" 2>/dev/null || pip install curl_cffi -q
-  python3 - "$OUT" <<'PYEOF'
+  # 작업 폴더의 같은 이름 파일(json.py 등)을 부르지 않게 빈 경로를 뺀다
+  python3 -c "import sys; sys.path[:] = filter(None, sys.path); import curl_cffi" 2>/dev/null || pip install curl_cffi -q
+  python3 -X utf8 - "$OUT" <<'PYEOF'
+import sys; sys.path[:] = filter(None, sys.path)
 from curl_cffi import requests as cffi_req
 import sys
 url = "{url}"
@@ -341,7 +343,7 @@ fi
 
 # Tier 5: Wayback Machine 캐시 (사이드카 — 원본 전부 실패 시)
 if ! html_ok "$OUT"; then
-  WB=$(curl -sL --max-time 15 "http://archive.org/wayback/available?url=$URL" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('archived_snapshots',{}).get('closest',{}).get('url',''))" 2>/dev/null)
+  WB=$(curl -sL --max-time 15 "http://archive.org/wayback/available?url=$URL" | python3 -I -X utf8 -c "import json,sys; d=json.load(sys.stdin); print(d.get('archived_snapshots',{}).get('closest',{}).get('url',''))" 2>/dev/null)
   [ -n "$WB" ] && curl -sL --max-time 30 "$WB" -o "$OUT"
 fi
 
@@ -376,7 +378,8 @@ while IFS= read -r css_href; do
   # CSS 유효성 검사 — 403/challenge HTML이면 순차 fallback
   if ! css_ok "$dest"; then
     # Fallback 1: curl_cffi (safari → firefox) — WAF/CDN 403 우회
-    python3 - <<PYEOF
+    python3 -X utf8 - <<PYEOF
+import sys; sys.path[:] = filter(None, sys.path)
 from curl_cffi import requests as cffi_req
 for target in ["safari", "firefox", "chrome"]:
     try:
@@ -391,7 +394,7 @@ PYEOF
   if ! css_ok "$dest"; then
     # Fallback 2: Wayback Machine CDX 캐시
     WB_CSS=$(curl -sL --max-time 10 "http://archive.org/wayback/available?url=$abs_url" | \
-      python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('archived_snapshots',{}).get('closest',{}).get('url',''))" 2>/dev/null)
+      python3 -I -X utf8 -c "import json,sys; d=json.load(sys.stdin); print(d.get('archived_snapshots',{}).get('closest',{}).get('url',''))" 2>/dev/null)
     [ -n "$WB_CSS" ] && curl -sL --max-time 15 "$WB_CSS" -o "$dest"
     # 여전히 유효하지 않으면 삭제
     css_ok "$dest" || rm -f "$dest"
@@ -402,7 +405,7 @@ rm -f "$WORK_DIR/insane-design/{slug}/css/_urls.txt"
 
 # 3. CSS 0개면 인라인 <style> 추출
 if [ -z "$(ls "$WORK_DIR/insane-design/{slug}/css/"*.css 2>/dev/null)" ]; then
-  python3 -c "
+  python3 -I -X utf8 -c "
 import re, pathlib
 html = pathlib.Path('$OUT').read_text(errors='replace')
 styles = re.findall(r'<style[^>]*>(.*?)</style>', html, re.DOTALL)
@@ -428,6 +431,7 @@ curl -sL \
 
 # PIL crop
 python3 -c "
+import sys; sys.path[:] = filter(None, sys.path)
 from PIL import Image
 img = Image.open('$WORK_DIR/insane-design/{slug}/screenshots/jina-hero.png')
 cropped = img.crop((0, 0, img.width, min(800, img.height)))
@@ -438,6 +442,7 @@ cropped.save('$WORK_DIR/insane-design/{slug}/screenshots/hero-cropped.png')
 SHOT="$WORK_DIR/insane-design/{slug}/screenshots/hero-cropped.png"
 if [ ! -s "$SHOT" ] || [ "$(wc -c < "$SHOT")" -lt 50000 ]; then
   python3 -c "
+import sys; sys.path[:] = filter(None, sys.path)
 from playwright.sync_api import sync_playwright
 import time
 with sync_playwright() as p:

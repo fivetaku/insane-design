@@ -690,7 +690,7 @@ Task(
     2. Read {design_md_path} §18 DON'T
     3. For each §18 DON'T hex/weight/property, grep the applied file.
     4. Report violations as JSON: {violations: [{line, pattern, expected}]}
-    5. If `python3 -c "import playwright"` succeeds (mode=playwright):
+    5. If `python3 -c "import sys; sys.path[:] = filter(None, sys.path); import playwright"` succeeds (mode=playwright):
        capture hero screenshot, diff against examples/{slug}/screenshots/hero-cropped.png.
     6. Return JSON only, no prose.
   """

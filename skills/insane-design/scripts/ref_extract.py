@@ -11,8 +11,12 @@
   전체 높이를 N등분한 위치에서 찍고, 내 화면도 site_shoot.py --spread로 같은 비율 위치에서 찍어 대조한다.
 - 쿠키 동의창·지역 안내 모달처럼 화면을 덮는 고정 레이어는 찍기 전에 DOM에서 지운다(--keep-overlays로 끔).
 """
-import argparse, subprocess, json, base64, concurrent.futures
+import argparse, subprocess, json, base64, concurrent.futures, sys
 from pathlib import Path
+
+for _s in (sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
 
 ap = argparse.ArgumentParser()
 ap.add_argument('out'); ap.add_argument('sites', nargs='+')
@@ -98,7 +102,7 @@ def run(name, url):
         .replace('SPREAD_', 'true' if A.spread else 'false').replace('KEEP_', 'true' if A.keep_overlays else 'false')
     try:
         r = subprocess.run(['aside', 'repl', '--agent', 'claude-code', '--title', f'레퍼런스 추출 {name}', '--json', '--file', '-'],
-                           input=js, capture_output=True, text=True, timeout=120 + 30 * (A.desktop + A.mobile))
+                           input=js, capture_output=True, text=True, timeout=120 + 30 * (A.desktop + A.mobile), encoding="utf-8", errors="replace")
         run_ = json.loads(r.stdout)['run']
         txt = '\n'.join(c['text'] for c in run_['content'] if c['type'] == 'text')
         res = json.loads(txt.split('RESULT=')[1].splitlines()[0])
@@ -111,7 +115,7 @@ def run(name, url):
     res['mode'] = 'spread' if A.spread else 'screens'
     if res.get('not_found') or (res.get('final_url') and res['final_url'].rstrip('/') != url.rstrip('/')):
         res['warning'] = f"열린 주소 {res.get('final_url')} · 제목 {res.get('title')!r}" + (' · 404/없는 페이지로 보임' if res.get('not_found') else ' · 다른 주소로 넘어감')
-    (P / f'{name}.json').write_text(json.dumps(res, ensure_ascii=False, indent=1))
+    (P / f'{name}.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     status = 'error ' + res['error'] if 'error' in res else f"ok page_height={res.get('page_height')}"
     print(name, status + (f"  WARNING: {res['warning']}" if res.get('warning') else ''), flush=True)
 

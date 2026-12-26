@@ -178,7 +178,7 @@ Step 3 동기 검증을 통과한 산출물에 대해, 사용자가 원할 때 *
 
 ```bash
 # 감지
-if python3 -c "import playwright" 2>/dev/null; then
+if python3 -c "import sys; sys.path[:] = filter(None, sys.path); import playwright" 2>/dev/null; then
   MODE=playwright
 else
   MODE=grep-only

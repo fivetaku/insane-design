@@ -20,6 +20,8 @@ Exit codes:
 DTCG spec: https://tr.designtokens.org/format/
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -279,4 +281,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

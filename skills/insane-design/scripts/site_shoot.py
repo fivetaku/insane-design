@@ -64,7 +64,7 @@ def main():
         .replace('SPREAD_', 'true' if a.spread else 'false')
     try:
         p = subprocess.run(['aside', 'repl', '--agent', 'claude-code', '--title', 'site_shoot', '--json', '--file', '-'],
-                           input=js, capture_output=True, text=True, timeout=120 + 20 * (a.desktop + a.mobile))
+                           input=js, capture_output=True, text=True, timeout=120 + 20 * (a.desktop + a.mobile), encoding="utf-8", errors="replace")
         run = json.loads(p.stdout)['run']
     except Exception as e:
         print('ERROR:', repr(e)[:300], file=sys.stderr); return 2
@@ -84,4 +84,7 @@ def main():
 
 
 if __name__ == '__main__':
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

@@ -91,7 +91,7 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         p = subprocess.run(['aside', 'repl', '--agent', 'claude-code', '--title', 'ui_audit', '--json', '--file', '-'],
-                           input=JS.replace('PORT', str(srv.server_port)).replace('PAGE', a.page), capture_output=True, text=True, timeout=600)
+                           input=JS.replace('PORT', str(srv.server_port)).replace('PAGE', a.page), capture_output=True, text=True, timeout=600, encoding="utf-8", errors="replace")
         run = json.loads(p.stdout)['run']
     except Exception as e:
         print('ERROR:', repr(e)[:300], file=sys.stderr); return 2
@@ -115,10 +115,13 @@ def main():
             if r['flat_ratio'] - r['ref_flat_ratio'] > FLAT_REL_LIMIT:
                 fails.append(f'{name}: 첫 화면 빈 면적 {r["flat_ratio"]:.0%}, 레퍼런스 {r["ref_flat_ratio"]:.0%}보다 {FLAT_REL_LIMIT:.0%}p 넘게 비었음')
     res['fails'] = fails; res['pass'] = not fails
-    Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1))
+    Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print('\n'.join(fails) if fails else 'ui_audit: 통과')
     return 0 if not fails else 1
 
 
 if __name__ == '__main__':
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

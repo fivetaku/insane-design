@@ -20,6 +20,7 @@ from pathlib import Path
 
 IMAGEN = sorted(glob.glob(os.path.expanduser(
     '~/.claude/plugins/cache/gptaku-plugins/pumasi/*/skills/image/scripts/imagen.sh')))
+BASH = shutil.which('bash') or 'bash'  # 윈도우에서 이름만 주면 깃 배시가 아니라 WSL 배시가 뜬다
 GEN = Path(os.environ.get('CODEX_HOME', os.path.expanduser('~/.codex'))) / 'generated_images'
 CAPACITY = re.compile(r'at capacity|try a different model', re.I)
 
@@ -38,11 +39,24 @@ def grok_aspect(aspect):
 
 
 def stop(proc):
-    if proc.poll() is None:
-        try:
-            os.killpg(proc.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
+    if proc.poll() is not None:
+        return
+    if os.name == 'nt':  # killpg가 없다. 셸만 끄면 codex가 남으므로 자식까지 끈다
+        taskkill = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'taskkill.exe')
+        subprocess.run([taskkill, '/F', '/T', '/PID', str(proc.pid)], capture_output=True)
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+
+
+def native(p):
+    """깃 배시가 찍은 /tmp/…·/c/… 경로를 윈도우 파이썬이 여는 꼴로 바꾼다. 다른 곳에서는 그대로."""
+    if os.name != 'nt' or not p.startswith('/'):
+        return p
+    r = subprocess.run([BASH, '-c', 'cygpath -w "$1"', '_', p], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    return r.stdout.strip() or p
 
 
 def found_output(target, since):
@@ -55,20 +69,20 @@ def found_output(target, since):
 
 def run_codex(a, target, log):
     """반환: ('ok', path, via) | ('blocked', 사유) | ('fail', 사유)"""
-    cmd = ['bash', IMAGEN[-1], a.prompt, str(target), a.aspect, '--backend', 'codex']
+    cmd = [BASH, IMAGEN[-1], a.prompt, str(target), a.aspect, '--backend', 'codex']
     for r in a.ref:
         cmd += ['--ref', r]
-    with open(log, 'w') as fh:
+    with open(log, 'w', encoding="utf-8") as fh:
         proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, start_new_session=True)
     start, json_path, tid, found, seen = time.time(), None, None, None, {}
     try:
         while time.time() - start < a.timeout:
             if proc.poll() is not None and (out := found_output(target, start)):
                 return 'ok', out, 'imagen.sh codex'
-            text = log.read_text(errors='ignore')
+            text = log.read_text(errors='ignore', encoding="utf-8")
             if not json_path and (m := re.search(r'json: (\S+)', text)):
-                json_path = m.group(1)
-            jtext = Path(json_path).read_text(errors='ignore') if json_path and Path(json_path).exists() else ''
+                json_path = native(m.group(1))
+            jtext = Path(json_path).read_text(errors='ignore', encoding="utf-8") if json_path and Path(json_path).exists() else ''
             if not tid and (m := re.search(r'"thread_id"\s*:\s*"([0-9a-f-]{36})"', jtext)):
                 tid = m.group(1)
             if tid:
@@ -99,10 +113,10 @@ def run_codex(a, target, log):
 
 def run_grok(a, target, log):
     asp, start = grok_aspect(a.aspect), time.time()
-    cmd = ['bash', IMAGEN[-1], a.prompt, str(target), asp, '--backend', 'grok']
+    cmd = [BASH, IMAGEN[-1], a.prompt, str(target), asp, '--backend', 'grok']
     if a.ref:
         cmd += ['--ref', a.ref[0]]  # grok image_edit는 레퍼런스 1장만 받는다
-    with open(log, 'a') as fh:
+    with open(log, 'a', encoding="utf-8") as fh:
         fh.write(f'\n[gen_image] grok fallback, aspect {a.aspect} -> {asp}\n'); fh.flush()
         try:
             subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, timeout=a.timeout)
@@ -131,7 +145,7 @@ def main():
         if a.backend == 'codex':
             return 5
     else:
-        log.write_text('')
+        log.write_text('', encoding="utf-8")
     out, asp = run_grok(a, target, log)
     if out:
         print(f'path: {out}\nsha1: {sha1(out)}\nvia: imagen.sh grok')
@@ -142,4 +156,7 @@ def main():
 
 
 if __name__ == '__main__':
+    for _s in (sys.stdin, sys.stdout, sys.stderr):  # 윈도우의 파이프 기본 글자 방식(cp949·cp1252)은 ✓·—·이모지나 한글에서 멈춘다
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())
